@@ -1,5 +1,6 @@
 import type { Dispatch, RefObject, SetStateAction } from 'react';
-import { exportSvgToJpg } from '../lib/exportJpg';
+import { exportIssue } from '../lib/publication';
+import { exportChart } from '../lib/exportChart';
 import { useChart } from '../state/ChartContext';
 
 interface TopBarProps {
@@ -11,6 +12,8 @@ interface TopBarProps {
 export function TopBar({ svgRef, exporting, setExporting }: TopBarProps) {
   const { state, dispatch, presets, savePreset, loadPreset, deletePreset } = useChart();
 
+  const format = state.exportSettings.format ?? 'png';
+  const issue = exportIssue(state);
   const handleSave = () => {
     const name = window.prompt('Preset name', state.config.title);
     if (name?.trim()) savePreset(name.trim());
@@ -30,10 +33,11 @@ export function TopBar({ svgRef, exporting, setExporting }: TopBarProps) {
   };
 
   const handleExport = async () => {
-    if (!svgRef.current || exporting) return;
+    if (!svgRef.current || exporting || issue) return;
     setExporting(true);
     try {
-      await exportSvgToJpg({
+      await exportChart({
+        format,
         svg: svgRef.current,
         title: state.config.title,
         width: state.exportSettings.width,
@@ -58,7 +62,7 @@ export function TopBar({ svgRef, exporting, setExporting }: TopBarProps) {
         </div>
         <div>
           <strong>FRED Chart Studio</strong>
-          <small>Policy chart builder</small>
+          <small>Economic data</small>
         </div>
       </div>
 
@@ -117,17 +121,26 @@ export function TopBar({ svgRef, exporting, setExporting }: TopBarProps) {
           onClick={handleClear}
           disabled={exporting}
         >
-          Clear chart
+          Reset
         </button>
         <button className="button secondary-button" onClick={handleSave}>
           Save preset
         </button>
+        <select aria-label="Export format" className="format-picker" value={format}
+          onChange={event => dispatch({ type: 'SET_EXPORT', patch: {
+            format: event.target.value as typeof format,
+          } })}>
+          <option value="png">PNG</option>
+          <option value="svg">SVG</option>
+          <option value="jpg">JPG</option>
+        </select>
         <button
+          title={issue || 'Download chart'}
           className="button primary-button"
           onClick={handleExport}
-          disabled={!state.series.length || exporting}
+          disabled={Boolean(issue) || exporting}
         >
-          {exporting ? 'Exporting…' : 'Export JPG'}
+          {exporting ? 'Exporting…' : 'Download'}
         </button>
       </div>
     </header>

@@ -319,7 +319,7 @@ export function Inspector() {
                   })
                 }
               />
-              <p className="field-help">Changes update the live preview and JPG export.</p>
+              <p className="field-help">Changes update the preview and all exports.</p>
             </div>
             <label>
               <span>Subtitle</span>
@@ -375,8 +375,8 @@ export function Inspector() {
           </div>
         </details>
 
-        <details open>
-          <summary>Export</summary>
+        <details id="output-settings">
+          <summary>Output size &amp; quality</summary>
           <div className="accordion-body form-stack">
             <label>
               <span>Size preset</span>
@@ -439,7 +439,7 @@ export function Inspector() {
                 />
               </label>
             </div>
-            <label>
+            {output.format !== 'svg' && <label>
               <span>Pixel density</span>
               <div className="segmented">
                 {([1, 2, 3] as const).map((scale) => (
@@ -452,8 +452,8 @@ export function Inspector() {
                   </button>
                 ))}
               </div>
-            </label>
-            <label>
+            </label>}
+            {output.format === 'jpg' && <label>
               <span>JPG quality · {Math.round(output.quality * 100)}%</span>
               <input
                 type="range"
@@ -468,9 +468,10 @@ export function Inspector() {
                   })
                 }
               />
-            </label>
+            </label>}
             <div className="export-summary">
-              Output: {output.width * output.scale} × {output.height * output.scale}px
+              {output.format === 'svg' ? 'Scalable vector graphic' :
+                `${output.width * output.scale} × ${output.height * output.scale} px`}
             </div>
           </div>
         </details>

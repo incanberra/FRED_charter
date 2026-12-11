@@ -28,7 +28,7 @@ export function DatasetExplorer() {
     <aside className="left-panel panel">
       <div className="panel-heading">
         <p className="eyebrow">Dataset explorer</p>
-        <h2>Find & collect</h2>
+        <h2>Data series</h2>
       </div>
       <nav className="tabs explorer-tabs" aria-label="Dataset explorer">
         <button className={tab === 'search' ? 'is-active' : ''} onClick={() => setTab('search')}>
@@ -224,13 +224,15 @@ function BrowseTab() {
 }
 
 function QuickAccessTab() {
+  const [error, setError] = useState('');
   const { addSeries, state } = useChart();
   return (
     <>
       <div className="section-copy">
         <strong>Macro essentials</strong>
-        <p>Edit this shortlist in <code>src/config/quickAccess.ts</code>.</p>
+        <p>Choose a series to add it to the chart.</p>
       </div>
+      {error && <InlineError message={error} />}
       <div className="quick-list">
         {QUICK_ACCESS_SERIES.map((series) => {
           const selected = state.series.some((item) => item.id === series.id);
@@ -238,7 +240,11 @@ function QuickAccessTab() {
             <button
               key={series.id}
               disabled={selected}
-              onClick={() => void addSeries(series.id, series.label)}
+              onClick={() => {
+                setError('');
+                void addSeries(series.id, series.label).catch(() =>
+                  setError(`Could not retrieve ${series.id}. Please retry.`));
+              }}
             >
               <span>
                 <strong>{series.label}</strong>

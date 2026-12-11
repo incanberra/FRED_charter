@@ -3,7 +3,6 @@ import {
   curveMonotoneX,
   extent,
   line,
-  max,
   scaleBand,
   scaleLinear,
   scaleTime,
@@ -97,20 +96,27 @@ export const ChartCanvas = forwardRef<SVGSVGElement>(function ChartCanvas(_, ref
   const endLabelSeries = config.chartType === 'dual-axis' ? prepared.slice(0, 1) : prepared;
   const endLabelWidth =
     config.showEndLabels && supportsEndLabels && endLabelSeries.length
-      ? Math.min(360, width * 0.18)
+      ? prepared.length === 1 && prepared[0].label === config.title ? 120 : Math.min(395, width * 0.21)
       : 0;
+  const redundantLegend = prepared.length === 1 && prepared[0].label === config.title;
+  const ranking = config.chartType === 'snapshot-ranking';
+  const rightAxisSpace = config.chartType === 'dual-axis' ? 125 : 0;
+  const showLegend = !ranking && config.legendPosition !== 'off' && prepared.length > 0 && !redundantLegend;
+  const legendColumns = Math.max(1, Math.floor(width * 0.87 / 510));
+  const legendRows = showLegend && config.legendPosition === 'top'
+    ? Math.ceil(prepared.length / legendColumns) : 0;
   const plotTop =
     titleTop +
     Math.max(105, height * 0.095) +
     wrappedTitleHeight +
-    (config.legendPosition === 'top' && state.series.length ? 60 : 0);
+    (legendRows ? 54 * legendRows + 44 : 0);
   const legendRightWidth =
-    config.legendPosition === 'right' && state.series.length
+    config.legendPosition === 'right' && showLegend
       ? Math.min(430, width * 0.22)
       : 0;
   const margin = {
-    left: Math.max(115, width * 0.065),
-    right: Math.max(85, width * 0.045) + legendRightWidth + endLabelWidth,
+    left: ranking ? Math.min(540, width * 0.31) : Math.max(115, width * 0.065),
+    right: Math.max(85, width * 0.045) + legendRightWidth + endLabelWidth + rightAxisSpace,
     top: plotTop,
     bottom: footerHeight + Math.max(100, height * 0.08),
   };
@@ -232,13 +238,13 @@ export const ChartCanvas = forwardRef<SVGSVGElement>(function ChartCanvas(_, ref
         series={state.series}
       />
 
-      {config.legendPosition !== 'off' && state.series.length > 0 && (
+      {config.legendPosition !== 'off' && showLegend && (
         <Legend
           series={state.series}
           position={config.legendPosition}
-          x={config.legendPosition === 'right' ? margin.left + plotWidth + 60 : margin.left}
-          y={config.legendPosition === 'right' ? margin.top : plotTop - 52}
-          availableWidth={config.legendPosition === 'right' ? legendRightWidth - 70 : plotWidth}
+          x={config.legendPosition === 'right' ? width - legendRightWidth : width * 0.065}
+          y={config.legendPosition === 'right' ? margin.top : plotTop - 80 - (legendRows - 1) * 54}
+          availableWidth={config.legendPosition === 'right' ? legendRightWidth - 25 : width * 0.87}
           emphasizedSeriesId={config.emphasizedSeriesId}
           useLinePatterns={config.useLinePatterns}
         />
@@ -379,10 +385,12 @@ export const ChartCanvas = forwardRef<SVGSVGElement>(function ChartCanvas(_, ref
 
       {config.showEndLabels && supportsEndLabels && endLabelSeries.length > 0 && (
         <EndLabels
+          labelWidth={endLabelWidth}
+          hideName={redundantLegend}
           series={endLabelSeries}
           x={x}
           y={y}
-          plotRight={margin.left + plotWidth}
+          plotRight={margin.left + plotWidth + rightAxisSpace}
           plotTop={margin.top}
           plotBottom={margin.top + plotHeight}
           emphasizedSeriesId={config.emphasizedSeriesId}
@@ -435,7 +443,9 @@ export const ChartCanvas = forwardRef<SVGSVGElement>(function ChartCanvas(_, ref
           y={margin.top - 25}
           textAnchor="start"
         >
-          {axisUnitLabel(primaryUnits, config.transform, config.chartType === 'indexed')}
+          {!(config.chartType === 'indexed' && config.subtitle === primaryUnits) &&
+            axisUnitLabel(primaryUnits, config.transform, config.chartType === 'indexed') !== config.subtitle &&
+            axisUnitLabel(primaryUnits, config.transform, config.chartType === 'indexed')}
         </text>
       </g>
 
@@ -511,6 +521,9 @@ function ChartHeader({
   series: SeriesSelection[];
 }) {
   const { state } = useChart();
+  const originalUnits = commonUnits(series);
+  const subtitle = (state.config.subtitle === originalUnits || state.config.subtitle === 'Multiple units') && state.config.chartType === 'indexed'
+    ? 'Index, first visible non-zero value = 100' : state.config.subtitle;
   const titleSize = chartTitleSize(width);
   const subtitleSize = Math.max(25, Math.min(34, width / 60));
   const titleLines = wrapText(
@@ -528,14 +541,14 @@ function ChartHeader({
           </tspan>
         ))}
       </text>
-      {state.config.subtitle && (
+      {subtitle && (
         <text
           className="chart-subtitle"
           x={width * 0.065}
           y={titleTop + (renderedTitleLines - 1) * titleLineHeight + titleSize * 0.95}
           fontSize={subtitleSize}
         >
-          {truncate(state.config.subtitle, compact ? 55 : 125)}
+          {truncate(subtitle, Math.floor(width * 0.87 / (0.58 * subtitleSize)))}
         </text>
       )}
       {series.some((item) => item.loading) && (
@@ -574,12 +587,13 @@ function SeriesLine({
       d={path}
       stroke={series.color}
       strokeDasharray={lineDashPattern(seriesIndex, useLinePatterns)}
-      vectorEffect="non-scaling-stroke"
     />
   );
 }
 
 function EndLabels({
+  labelWidth,
+  hideName,
   series,
   x,
   y,
@@ -591,6 +605,8 @@ function EndLabels({
   indexed,
   useLinePatterns,
 }: {
+  labelWidth: number;
+  hideName: boolean;
   series: PreparedSeries[];
   x: ScaleTime<number, number>;
   y: ScaleLinear<number, number>;
@@ -621,8 +637,10 @@ function EndLabels({
             />
             <circle cx={anchorX} cy={anchorY} r={6} fill={item.color} />
             <text x={plotRight + 34} y={labelY - 6}>
-              <tspan className="end-label-name">{truncate(item.label, 25)}</tspan>
-              <tspan className="end-label-value" x={plotRight + 34} dy={27}>
+              {!hideName && <tspan className="end-label-name">
+                {truncate(item.label, Math.floor(labelWidth / 14))}
+              </tspan>}
+              <tspan className="end-label-value" x={plotRight + 34} dy={hideName ? 15 : 30}>
                 {formatChartValue(point.value!, {
                   units: item.meta.units,
                   transform,
@@ -901,7 +919,7 @@ const SnapshotChart = forwardRef<SVGSVGElement, SnapshotProps>(function Snapshot
               dy="0.35em"
               textAnchor="end"
             >
-              {truncate(item.label, 30)}
+              {truncate(item.label, Math.floor((margin.left - 45) / 17))}
             </text>
             <rect
               className={seriesClassName(
@@ -988,7 +1006,7 @@ function Legend({
               strokeDasharray={lineDashPattern(index, useLinePatterns)}
             />
             <text x={52} y={0} dy="0.35em">
-              {truncate(item.label, 26)}
+              {truncate(item.label, Math.max(5, Math.floor((availableWidth - 52) / 17)))}
             </text>
           </g>
         ))}
@@ -996,18 +1014,17 @@ function Legend({
     );
   }
 
-  let cursor = 0;
+  const columns = Math.max(1, Math.floor(availableWidth / 510));
+  const cell = availableWidth / columns;
   return (
     <g className="chart-legend" transform={`translate(${x}, ${y})`}>
       {series.map((item, index) => {
-        const itemWidth = Math.min(availableWidth, 75 + item.label.length * 17);
-        const current = cursor;
-        cursor += itemWidth;
+        const current = (index % columns) * cell;
         return (
           <g
             key={item.id}
             className={seriesClassName('legend-item', item.id, emphasizedSeriesId)}
-            transform={`translate(${current}, 0)`}
+            transform={`translate(${current}, ${Math.floor(index / columns) * 54})`}
           >
             <line
               x1={0}
@@ -1018,7 +1035,7 @@ function Legend({
               strokeDasharray={lineDashPattern(index, useLinePatterns)}
             />
             <text x={52} y={0} dy="0.35em">
-              {truncate(item.label, 28)}
+              {truncate(item.label, Math.min(36, Math.floor((cell - 70) / 18)))}
             </text>
           </g>
         );
@@ -1041,18 +1058,11 @@ function SourceFooter({
   return (
     <g className="source-footer">
       <rect x={0} y={y} width={width} height={height} />
-      <text x={width * 0.065} y={y + height / 2} dy="0.35em">
-        {truncate(text, Math.max(100, Math.floor(width / 14)))}
-      </text>
-      <text
-        className="footer-mark"
-        x={width * 0.935}
-        y={y + height / 2}
-        dy="0.35em"
-        textAnchor="end"
-      >
-        FRED CHART STUDIO
-      </text>
+      <line x1={width * 0.065} x2={width * 0.935} y1={y} y2={y} stroke={brand.colors.grid} />
+      {text.split('\n').map((row, index) => (
+        <text key={index} x={width * 0.065} y={y + height * (index ? 0.71 : 0.38)}
+          fontSize={Math.min(23, width * 0.87 / (row.length * 0.61))}>{row}</text>
+      ))}
     </g>
   );
 }
@@ -1094,29 +1104,24 @@ function baselineForDomain(domain: number[]): number {
   return low > 0 ? low : high;
 }
 
-function commonUnits(series: PreparedSeries[]): string | undefined {
+function commonUnits(series: SeriesSelection[]): string | undefined {
   const units = [...new Set(series.map((item) => item.meta.units))];
   return units.length === 1 ? units[0] : undefined;
 }
 
 function buildSourceFooter(series: SeriesSelection[]): string {
   if (!series.length) return 'Source: FRED, Federal Reserve Bank of St. Louis.';
-  const sources = [...new Set(series.map((item) => item.meta.sourceName))].join('; ');
-  const ids = series.map((item) => item.id).join(', ');
-  const updated = max(
-    series
-      .map((item) => item.meta.lastUpdated)
-      .filter(Boolean)
-      .map((value) => new Date(value.replace(' ', 'T'))),
-  );
-  const updatedLabel = updated
-    ? updated.toLocaleDateString('en-AU', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      })
-    : 'latest available';
-  return `Source: FRED, ${sources}, series ${ids}, data as of ${updatedLabel}.`;
+  const sources = [...new Set(series.map(item => item.meta.sourceName)
+    .filter(name => name && name !== 'Federal Reserve Bank of St. Louis'))];
+  const ids = series.map(item => item.id).join(', ');
+  const dates = series.flatMap(item => {
+    const last = [...item.observations].reverse().find(p => p.value !== null);
+    return last ? [last.date] : [];
+  }).sort();
+  const attribution = sources.length ? sources.join(', ') + ' via FRED' : 'FRED, Federal Reserve Bank of St. Louis';
+  const last = dates[0] === dates.at(-1) ? dates[0] : dates[0] + ' – ' + dates.at(-1);
+  const dateLabel = dates[0] === dates.at(-1) ? 'Latest observation' : 'Latest observation dates';
+  return `Source: ${attribution}\n${ids}${last ? '   ·   ' + dateLabel + ': ' + last : ''}`;
 }
 
 function getRecessionIntervals(observations: Observation[], domainEnd: Date) {

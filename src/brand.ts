@@ -2,13 +2,13 @@ import { hsl } from 'd3';
 
 export const brand = {
   colors: {
-    primary: '#142A3A',
+    primary: '#103D33',
     secondary: '#176C68',
     accent: '#A95D2F',
     neutral: '#667377',
     grid: '#CDD4D1',
     border: '#D8DDD9',
-    background: '#F7F6F2',
+    background: '#FFFFFF',
     surface: '#FFFFFF',
     white: '#FFFFFF',
     danger: '#A54848',
@@ -16,7 +16,7 @@ export const brand = {
 };
 
 export const chartSeriesColors = [
-  '#176C68', // mineral teal
+  '#00654E', // dark green
   '#A95D2F', // burnished copper
   '#3F5F78', // steel blue
   '#874D5F', // aubergine

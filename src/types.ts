@@ -65,6 +65,7 @@ export type Aspect = '16:9' | '4:3' | 'square' | 'custom';
 export type SizePreset = 'slide' | 'report' | 'square' | 'custom';
 
 export interface ExportSettings {
+  format?: 'png' | 'svg' | 'jpg';
   aspect: Aspect;
   sizePreset: SizePreset;
   width: number;

@@ -1,6 +1,22 @@
 # FRED Chart Studio
 
-A single-user React/D3 chart-building tool for turning FRED series into branded JPGs.
+A single-user React/D3 chart-building tool for turning FRED series into publication charts in PNG, SVG or JPG format.
+
+## Preparing a chart
+
+Choose a starter indicator or search the catalogue. Edit the title, check the
+units, series IDs and latest observation dates, then use Full preview (Esc to
+return). The date range in the footer shows the earliest and latest of the
+individual series' final non-missing observations.
+
+- PNG is the default for slides and documents. JPG offers adjustable compression.
+- SVG retains editable text and vector paths. It includes Open Sans and its
+  licence. Some design programs ignore embedded web fonts and require a local
+  installation of Open Sans.
+- Output size & quality controls the canvas and raster density. Raster output
+  is limited to 40 megapixels. Existing presets without a format open as PNG.
+
+Check the original provider's attribution and reuse terms before publishing.
 
 ## Local setup
 
@@ -64,9 +80,9 @@ Netlify's server environment and never appears in the browser bundle or Git hist
 ## Architecture notes
 
 - The chart preview is one inline SVG rendered with D3 scales, paths, and layout calculations.
-- JPG export clones and serialises that exact SVG, waits for `document.fonts.ready`, paints the background, and rasterises at the requested density.
+- Downloads capture the SVG presentation attributes and embed the locally served Open Sans variable font. PNG and JPG use the same SVG at the requested pixel density.
 - Presets store series IDs, labels, colours, chart configuration, and export settings in `localStorage`. Observations are always fetched again when a preset is loaded.
-- The corporate typeface can be changed through `--brand-font` in `src/styles.css`.
+- Open Sans comes from google/fonts (ofl/opensans), converted to WOFF under the SIL Open Font License in public/OpenSans-OFL.txt.
 - The quick-access series list is in `src/config/quickAccess.ts`.
 
 ## Checks

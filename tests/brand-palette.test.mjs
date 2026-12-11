@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { brand, chartSeriesColors, createBrandRamp } from '../src/brand.ts';
 
-test('chart palette starts with the high-differentiation teal and copper pair', () => {
-  assert.deepEqual(createBrandRamp(2), ['#176C68', '#A95D2F']);
+test('chart palette starts with the high-differentiation green and copper pair', () => {
+  assert.deepEqual(createBrandRamp(2), ['#00654E', '#A95D2F']);
   assert.deepEqual(createBrandRamp(8), [...chartSeriesColors]);
 });
 
